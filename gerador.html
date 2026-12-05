@@ -55,11 +55,11 @@
 <body>
 <div class="container">
   <h1>🎁 Gerar Links - Amigo Oculto</h1>
-  <p class="subtitle">Gere os links individuais e envie cada um para a pessoa correspondente.</p>
+  <p class="subtitle">Copie ou envie o link de cada pessoa diretamente pelo cartão, sem abrir o resultado.</p>
 
   <div class="aviso-organizador">
     <h3>🛡️ Modo Organizador Ativo</h3>
-    <p>Os resultados não aparecem nesta página. Cada pessoa receberá seu próprio link.</p>
+    <p>Os resultados não aparecem nesta página. Para manter seu segredo, abra somente o link do cartão com seu nome.</p>
   </div>
 
   <div class="alerta" id="msgAlerta"></div>
@@ -87,15 +87,15 @@
   </div>
 
   <div id="resultado-oculto" class="resultado-oculto">
-    <p><strong>Atenção:</strong> Os resultados ficam armazenados no serviço do sorteio. Cada link contém apenas um código aleatório; não o compartilhe com outras pessoas.</p>
+    <p><strong>Atenção:</strong> Os resultados ficam armazenados no serviço do sorteio. Envie cada link somente à pessoa indicada no cartão; não o publique nem compartilhe com outras pessoas.</p>
   </div>
 
   <div class="instrucoes">
     <h3>📱 Como enviar:</h3>
     <ol>
-      <li>Clique em <b>Enviar WhatsApp</b> ao lado do nome da pessoa.</li>
+      <li>Use <b>Copiar link</b> ou <b>Enviar WhatsApp</b> no cartão da pessoa; não abra o endereço para compartilhá-lo.</li>
       <li>Escolha a conversa correspondente e confirme o envio da mensagem.</li>
-      <li>Ao abrir o link recebido, a pessoa verá quem tirou.</li>
+      <li>Não abra links de outras pessoas. Para ver seu resultado, abra apenas o link do cartão com seu nome.</li>
     </ol>
   </div>
 </div>
@@ -239,6 +239,7 @@
         campoLink.className = 'input-link';
         campoLink.readOnly = true;
         campoLink.value = linkCompleto;
+        campoLink.addEventListener('click', () => campoLink.select());
 
         const grupoBotoes = document.createElement('div');
         grupoBotoes.className = 'btn-group';
@@ -269,21 +270,49 @@
     }
   }
 
-  function copiarTexto(btn, texto) {
-    navigator.clipboard.writeText(texto).then(() => {
-      const original = btn.textContent;
+  async function copiarTexto(btn, texto) {
+    const textoOriginal = btn.textContent;
+    let copiou = false;
+
+    try {
+      if (window.isSecureContext && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(texto);
+        copiou = true;
+      }
+    } catch (erro) {
+      copiou = false;
+    }
+
+    if (!copiou) {
+      const campoTemporario = document.createElement('textarea');
+      campoTemporario.value = texto;
+      campoTemporario.setAttribute('readonly', '');
+      campoTemporario.style.position = 'fixed';
+      campoTemporario.style.left = '-9999px';
+      document.body.appendChild(campoTemporario);
+      campoTemporario.select();
+
+      try {
+        copiou = document.execCommand('copy');
+      } catch (erro) {
+        copiou = false;
+      }
+      campoTemporario.remove();
+    }
+
+    if (copiou) {
       btn.textContent = '✅ Copiado!';
-      setTimeout(() => { btn.textContent = original; }, 2000);
-    }).catch(() => {
-      const ta = document.createElement('textarea');
-      ta.value = texto;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      btn.textContent = '✅ Copiado!';
-      setTimeout(() => { btn.textContent = 'Copiar link'; }, 2000);
-    });
+    } else {
+      const campoLink = btn.closest('.cartao-link')?.querySelector('.input-link');
+      if (campoLink) {
+        campoLink.focus();
+        campoLink.select();
+      }
+      btn.textContent = 'Link selecionado';
+      mostrarAlerta('A cópia automática foi bloqueada. O link está selecionado; mantenha pressionado e escolha Copiar.');
+    }
+
+    setTimeout(() => { btn.textContent = textoOriginal; }, 2500);
   }
 
   function abrirWhatsApp(nome, link) {
