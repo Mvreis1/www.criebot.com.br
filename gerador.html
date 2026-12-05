@@ -93,10 +93,9 @@
   <div class="instrucoes">
     <h3>📱 Como enviar:</h3>
     <ol>
-      <li>Clique em <b>Copiar link</b> ao lado de cada pessoa.</li>
-      <li>Abra o WhatsApp (web ou app).</li>
-      <li>Envie o link apenas para a pessoa correspondente.</li>
-      <li>Cada pessoa clica no próprio link e vê sozinha quem tirou.</li>
+      <li>Clique em <b>Enviar WhatsApp</b> ao lado do nome da pessoa.</li>
+      <li>Escolha a conversa correspondente e confirme o envio da mensagem.</li>
+      <li>Ao abrir o link recebido, a pessoa verá quem tirou.</li>
     </ol>
   </div>
 </div>
@@ -259,7 +258,7 @@
   }
 
   function abrirWhatsApp(nome, link) {
-    const msg = `Olá ${decodeURIComponent(nome)}! 🎁 Você tirou alguém no nosso Amigo Oculto. Clique no link abaixo para descobrir sozinho (apenas você verá):\n\n${decodeURIComponent(link)}`;
+    const msg = `Olá ${decodeURIComponent(nome)}! 🎁 O sorteio do Amigo Oculto foi realizado. Clique no link abaixo para ver quem você tirou:\n\n${decodeURIComponent(link)}`;
     const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
     window.open(url, '_blank');
   }

@@ -92,7 +92,7 @@
 <div class="container">
   <span class="emoji-grande">🎄</span>
   <h1>Seu Amigo Oculto</h1>
-  <p class="sub">Clique para descobrir quem você tirou!</p>
+  <p class="sub">Seu resultado do Amigo Oculto:</p>
 
   <div class="revelacao" id="revelacao" style="display:none;">
     <span class="texto-antes">Você tirou...</span>
@@ -100,8 +100,7 @@
     <span class="texto-depois">Não conte para ninguém! 🤫</span>
   </div>
 
-  <button class="btn-fechar" onclick="revelar()">🎯 Descobrir quem eu tirei</button>
-  <p class="aviso">Apenas você pode ver este resultado. Não compartilhe este link!</p>
+  <p class="aviso">Guarde o segredo e não compartilhe este link!</p>
 </div>
 
 <script>
@@ -110,22 +109,13 @@
   const nome = params.get('nome');
   const amigo = params.get('amigo');
 
-  function revelar() {
-    const btn = document.querySelector('.btn-fechar');
-    const revelacao = document.getElementById('revelacao');
-    const nomeAmigo = document.getElementById('nomeAmigo');
-
-    btn.style.display = 'none';
-    revelacao.style.display = 'block';
-    nomeAmigo.textContent = amigo || '???';
-    document.title = `Você tirou ${amigo || 'alguém'}! 🎁`;
-  }
-
   // Se não vier parâmetros, mostrar aviso
   if (!nome || !amigo) {
     document.querySelector('.sub').textContent = 'Este link não tem um resultado válido. Peça ao organizador para enviar seu link pessoal.';
-    document.querySelector('.btn-fechar').textContent = 'Link inválido';
-    document.querySelector('.btn-fechar').disabled = true;
+  } else {
+    document.getElementById('revelacao').style.display = 'block';
+    document.getElementById('nomeAmigo').textContent = amigo;
+    document.title = `Você tirou ${amigo}! 🎁`;
   }
 </script>
 
