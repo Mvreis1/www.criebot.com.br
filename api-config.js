@@ -1,0 +1,1 @@
+window.AMIGO_OCULTO_API_URL = 'https://amigo-oculto-api.mvreis1-amigo-oculto.workers.dev';

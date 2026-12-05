@@ -92,7 +92,7 @@
 <div class="container">
   <span class="emoji-grande">🎄</span>
   <h1>Seu Amigo Oculto</h1>
-  <p class="sub">Seu resultado do Amigo Oculto:</p>
+  <p class="sub">Carregando seu resultado do Amigo Oculto...</p>
 
   <div class="revelacao" id="revelacao" style="display:none;">
     <span class="texto-antes">Você tirou...</span>
@@ -103,20 +103,43 @@
   <p class="aviso">Guarde o segredo e não compartilhe este link!</p>
 </div>
 
+<script src="api-config.js"></script>
 <script>
-  // Ler parâmetros da URL
   const params = new URLSearchParams(window.location.search);
-  const nome = params.get('nome');
-  const amigo = params.get('amigo');
+  const token = params.get('token');
+  const subtitulo = document.querySelector('.sub');
 
-  // Se não vier parâmetros, mostrar aviso
-  if (!nome || !amigo) {
-    document.querySelector('.sub').textContent = 'Este link não tem um resultado válido. Peça ao organizador para enviar seu link pessoal.';
-  } else {
-    document.getElementById('revelacao').style.display = 'block';
-    document.getElementById('nomeAmigo').textContent = amigo;
-    document.title = `Você tirou ${amigo}! 🎁`;
+  async function carregarResultado() {
+    if (!token || !/^[A-Za-z0-9_-]{32}$/.test(token)) {
+      subtitulo.textContent = 'Este link não tem um resultado válido. Peça ao organizador para enviar seu link pessoal.';
+      return;
+    }
+
+    const apiUrl = window.AMIGO_OCULTO_API_URL;
+    if (!apiUrl || apiUrl.includes('SUBSTITUA-PELO-SUBDOMINIO')) {
+      subtitulo.textContent = 'O serviço do sorteio ainda não foi configurado. Tente novamente mais tarde.';
+      return;
+    }
+
+    try {
+      const resposta = await fetch(`${apiUrl.replace(/\/+$/, '')}/api/result/${encodeURIComponent(token)}`);
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok || typeof dados.participant !== 'string' || typeof dados.friend !== 'string') {
+        subtitulo.textContent = 'Este link não foi encontrado ou expirou. Peça ao organizador para verificar o sorteio.';
+        return;
+      }
+
+      subtitulo.textContent = `Olá ${dados.participant}! Seu resultado do Amigo Oculto:`;
+      document.getElementById('revelacao').style.display = 'block';
+      document.getElementById('nomeAmigo').textContent = dados.friend;
+      document.title = `Você tirou ${dados.friend}! 🎁`;
+    } catch (erro) {
+      subtitulo.textContent = 'Não foi possível carregar o resultado. Verifique a conexão e tente novamente.';
+    }
   }
+
+  carregarResultado();
 </script>
 
 </body>

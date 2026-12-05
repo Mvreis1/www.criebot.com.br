@@ -1,0 +1,12 @@
+name = "amigo-oculto-api"
+main = "src/index.mjs"
+compatibility_date = "2026-12-05"
+workers_dev = true
+
+[vars]
+SITE_ORIGIN = "https://mvreis1.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "amigo-oculto"
+database_id = "288196c5-4919-46f3-ad83-5a3c631f47d2"

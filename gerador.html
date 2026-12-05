@@ -55,11 +55,11 @@
 <body>
 <div class="container">
   <h1>🎁 Gerar Links - Amigo Oculto</h1>
-  <p class="subtitle">Você (Marcelo) nunca verá os resultados. Apenas gere os links e envie.</p>
+  <p class="subtitle">Gere os links individuais e envie cada um para a pessoa correspondente.</p>
 
   <div class="aviso-organizador">
     <h3>🛡️ Modo Organizador Ativo</h3>
-    <p>Você NÃO verá quem tirou quem. Cada pessoa receberá seu próprio link privado.</p>
+    <p>Os resultados não aparecem nesta página. Cada pessoa receberá seu próprio link.</p>
   </div>
 
   <div class="alerta" id="msgAlerta"></div>
@@ -87,7 +87,7 @@
   </div>
 
   <div id="resultado-oculto" class="resultado-oculto">
-    <p><strong>Atenção:</strong> Os resultados estão salvos apenas nos links individuais. Você não tem acesso a eles.</p>
+    <p><strong>Atenção:</strong> Os resultados ficam armazenados no serviço do sorteio. Cada link contém apenas um código aleatório; não o compartilhe com outras pessoas.</p>
   </div>
 
   <div class="instrucoes">
@@ -102,10 +102,10 @@
 
 <footer>Feito com ❤️ para o seu amigo oculto</footer>
 
+<script src="api-config.js"></script>
 <script>
   let nomesPadrao = ['Eleidiane', 'Marcelo', 'Sofia', 'Tide', 'Bianca', 'Vivi', 'Marcos', 'Barbara', 'Pedro', 'Bernardo'];
   let nomes = [...nomesPadrao];
-  let resultadoSorteio = null;
 
   const listaEl = document.getElementById('lista-nomes');
   const btnSortear = document.getElementById('btnSortear');
@@ -178,66 +178,95 @@
     renderizarNomes();
     esconderAlerta();
     linksSection.style.display = 'none';
+    resultadoOculto.style.display = 'none';
     btnSortear.disabled = false;
     btnSortear.textContent = '🎲 Gerar Links Privados';
   }
 
-  function embaralhar(array) {
-    for (let i = array.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [array[i], array[j]] = [array[j], array[i]];
-    }
-  }
-
-  function sortear() {
+  async function sortear() {
     esconderAlerta();
     if (nomes.length < 3) {
       mostrarAlerta('É necessário pelo menos 3 pessoas para o sorteio.');
       return;
     }
 
-    let amigos = [...nomes];
-    let tentativas = 0;
-    const maxTentativas = 1000;
-
-    do {
-      embaralhar(amigos);
-      tentativas++;
-      if (tentativas > maxTentativas) {
-        mostrarAlerta('Não foi possível realizar o sorteio válido. Tente novamente.');
-        return;
-      }
-    } while (amigos.some((amigo, i) => amigo === nomes[i]));
-
-    resultadoSorteio = nomes.map((nome, i) => ({ nome, amigo: amigos[i] }));
-
-    const baseUrl = window.location.origin + window.location.pathname.replace('gerador.html', 'resultado.html');
-    linksListaEl.innerHTML = '';
-
-    resultadoSorteio.forEach(item => {
-      const params = new URLSearchParams({ nome: item.nome, amigo: item.amigo });
-      const linkCompleto = baseUrl + '?' + params.toString();
-
-      const cartao = document.createElement('div');
-      cartao.className = 'cartao-link';
-
-      cartao.innerHTML = `
-        <span class="participante">${item.nome}</span>
-        <input type="text" class="input-link" readonly value="${linkCompleto}">
-        <div class="btn-group">
-          <button class="btn-copiar-link" onclick="copiarTexto(this, '${linkCompleto}')">Copiar link</button>
-          <button class="btn-whatsapp" onclick="abrirWhatsApp('${encodeURIComponent(item.nome)}', '${encodeURIComponent(linkCompleto)}')">Enviar WhatsApp</button>
-        </div>
-      `;
-
-      linksListaEl.appendChild(cartao);
-    });
+    const apiUrl = window.AMIGO_OCULTO_API_URL;
+    if (!apiUrl || apiUrl.includes('SUBSTITUA-PELO-SUBDOMINIO')) {
+      mostrarAlerta('O serviço do sorteio ainda não foi configurado. Peça ao organizador para concluir a publicação.');
+      return;
+    }
 
     btnSortear.disabled = true;
-    btnSortear.textContent = '✅ Links gerados';
-    linksSection.style.display = 'block';
-    resultadoOculto.style.display = 'block';
-    linksSection.scrollIntoView({ behavior: 'smooth' });
+    btnSortear.textContent = '⏳ Preparando sorteio...';
+
+    try {
+      const resposta = await fetch(`${apiUrl.replace(/\/+$/, '')}/api/draw`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ participants: nomes })
+      });
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        mostrarAlerta(dados.error || 'Não foi possível gerar o sorteio. Confira a lista e tente novamente.');
+        btnSortear.disabled = false;
+        btnSortear.textContent = '🎲 Gerar Links Privados';
+        return;
+      }
+
+      if (!Array.isArray(dados.links) || dados.links.length !== nomes.length ||
+          dados.links.some(item => !item || typeof item.name !== 'string' ||
+            !/^[A-Za-z0-9_-]{32}$/.test(item.token || '')) ||
+          new Set(dados.links.map(item => item.name)).size !== nomes.length ||
+          nomes.some(nome => !dados.links.some(item => item.name === nome))) {
+        throw new Error('Resposta inválida do serviço.');
+      }
+
+      const baseUrl = new URL('resultado.html', window.location.href).toString();
+      linksListaEl.innerHTML = '';
+
+      dados.links.forEach(item => {
+        const linkCompleto = `${baseUrl}?token=${encodeURIComponent(item.token)}`;
+        const cartao = document.createElement('div');
+        cartao.className = 'cartao-link';
+
+        const participante = document.createElement('span');
+        participante.className = 'participante';
+        participante.textContent = item.name;
+
+        const campoLink = document.createElement('input');
+        campoLink.type = 'text';
+        campoLink.className = 'input-link';
+        campoLink.readOnly = true;
+        campoLink.value = linkCompleto;
+
+        const grupoBotoes = document.createElement('div');
+        grupoBotoes.className = 'btn-group';
+
+        const botaoCopiar = document.createElement('button');
+        botaoCopiar.className = 'btn-copiar-link';
+        botaoCopiar.textContent = 'Copiar link';
+        botaoCopiar.addEventListener('click', () => copiarTexto(botaoCopiar, linkCompleto));
+
+        const botaoWhatsApp = document.createElement('button');
+        botaoWhatsApp.className = 'btn-whatsapp';
+        botaoWhatsApp.textContent = 'Enviar WhatsApp';
+        botaoWhatsApp.addEventListener('click', () => abrirWhatsApp(item.name, linkCompleto));
+
+        grupoBotoes.append(botaoCopiar, botaoWhatsApp);
+        cartao.append(participante, campoLink, grupoBotoes);
+        linksListaEl.appendChild(cartao);
+      });
+
+      btnSortear.textContent = '✅ Links gerados';
+      linksSection.style.display = 'block';
+      resultadoOculto.style.display = 'block';
+      linksSection.scrollIntoView({ behavior: 'smooth' });
+    } catch (erro) {
+      mostrarAlerta('Não foi possível acessar o serviço do sorteio. Verifique a conexão e tente novamente.');
+      btnSortear.disabled = false;
+      btnSortear.textContent = '🎲 Gerar Links Privados';
+    }
   }
 
   function copiarTexto(btn, texto) {
@@ -258,7 +287,7 @@
   }
 
   function abrirWhatsApp(nome, link) {
-    const msg = `Olá ${decodeURIComponent(nome)}! 🎁 O sorteio do Amigo Oculto foi realizado. Clique no link abaixo para ver quem você tirou:\n\n${decodeURIComponent(link)}`;
+    const msg = `Olá ${nome}! 🎁 O sorteio do Amigo Oculto foi realizado. Clique no link abaixo para ver quem você tirou:\n\n${link}`;
     const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
     window.open(url, '_blank');
   }
