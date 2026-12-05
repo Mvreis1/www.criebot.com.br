@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorteio Amigo Oculto</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%); min-height: 100vh; padding: 20px; color: #333; }
+  .container { max-width: 700px; margin: 0 auto; background: #fff; border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+  h1 { text-align: center; color: #d63384; margin-bottom: 10px; font-size: 28px; }
+  p.subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 15px; }
+  .modo-organizador { background: #fff3cd; border: 2px dashed #ffeaa7; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: center; display: none; }
+  .modo-organizador h3 { color: #856404; margin-bottom: 8px; font-size: 18px; }
+  .modo-organizador p { color: #856404; font-size: 14px; margin-bottom: 12px; }
+  .btn-modo { background: #ffc107; color: #333; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-right: 10px; }
+  .btn-modo.active { background: #28a745; color: #fff; }
+  .btn-modo:hover { opacity: 0.9; }
+  h2 { color: #d63384; margin-bottom: 15px; font-size: 20px; border-bottom: 2px solid #fad0c4; padding-bottom: 8px; }
+  .nomes-lista { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .nome-chip { background: #ffe5e5; color: #b30000; padding: 8px 14px; border-radius: 20px; font-size: 14px; border: 1px dashed #d63384; display: flex; align-items: center; gap: 6px; }
+  .remover-nome { background: none; border: none; color: #b30000; cursor: pointer; font-weight: bold; font-size: 16px; padding: 0 4px; }
+  .remover-nome:hover { color: #d63384; }
+  .input-group { display: flex; gap: 8px; margin-bottom: 15px; }
+  input[type="text"] { flex: 1; padding: 10px 14px; border: 2px solid #ddd; border-radius: 10px; font-size: 14px; outline: none; }
+  input[type="text"]:focus { border-color: #d63384; }
+  button { padding: 10px 20px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; transition: transform 0.1s; }
+  button:active { transform: scale(0.97); }
+  .btn-add { background: #28a745; color: #fff; }
+  .btn-add:hover { background: #218838; }
+  .btn-remover { background: #dc3545; color: #fff; }
+  .btn-remover:hover { background: #c82333; }
+  .btn-reset { background: #6c757d; color: #fff; }
+  .btn-reset:hover { background: #5a6268; }
+  .acao { text-align: center; margin: 30px 0; }
+  #btnSortear { background: #d63384; color: #fff; padding: 14px 40px; font-size: 18px; box-shadow: 0 4px 15px rgba(214,51,132,0.4); }
+  #btnSortear:hover { background: #b30000; }
+  #btnSortear:disabled { background: #ccc; cursor: not-allowed; box-shadow: none; }
+  .resultado { margin-top: 30px; }
+  #cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .cartao { background: #fff8f8; border: 2px solid #fad0c4; border-radius: 16px; padding: 20px; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .cartao .participante { font-weight: bold; color: #d63384; font-size: 16px; margin-bottom: 8px; display: block; }
+  .cartao .amigo { font-size: 22px; color: #b30000; font-weight: bold; margin-bottom: 14px; }
+  .btn-copiar { background: #28a745; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; width: 100%; }
+  .btn-copiar:hover { background: #218838; }
+  .btn-copiar.copiado { background: #6c757d; }
+  .instrucoes { background: #f8f9fa; border-radius: 12px; padding: 16px; border: 1px solid #ddd; }
+  .instrucoes h3 { margin-bottom: 10px; color: #d63384; font-size: 16px; }
+  .instrucoes ol { margin-left: 20px; color: #555; line-height: 1.8; }
+  .instrucoes li { margin-bottom: 6px; }
+  .alerta { background: #fff3cd; color: #856404; padding: 12px; border-radius: 8px; border: 1px solid #ffeaa7; margin-bottom: 20px; font-size: 14px; display: none; }
+  footer { text-align: center; margin-top: 30px; font-size: 13px; color: #888; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎁 Sorteio de Amigo Oculto</h1>
+  <p class="subtitle">Sorteio sem repetidos e ninguém tira a si mesmo. Ideal para enviar pelo WhatsApp.</p>
+
+  <div class="alerta" id="msgAlerta"></div>
+
+  <div class="nomes-section">
+    <h2>👥 Participantes</h2>
+    <div id="lista-nomes" class="nomes-lista"></div>
+    <div class="input-group">
+      <input type="text" id="novo-nome" placeholder="Digite um nome e pressione Adicionar">
+      <button class="btn-add" onclick="adicionarNome()">Adicionar</button>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-remover" onclick="removerUltimo()">Remover último</button>
+      <button class="btn-reset" onclick="resetarNomes()">Restaurar padrão</button>
+    </div>
+  </div>
+
+  <div class="acao">
+    <button id="btnSortear" onclick="sortear()">🎲 Fazer Sorteio</button>
+  </div>
+
+  <div id="modo-seletor" style="text-align:center; margin-bottom:20px;">
+    <button class="btn-modo" id="btnModoParticipante" onclick="setModo('participante')">👥 Modo Participante</button>
+    <button class="btn-modo active" id="btnModoOrganizador" onclick="setModo('organizador')">🛡️ Modo Organizado (Marcelo não vê)</button>
+  </div>
+
+  <div id="modo-organizador-aviso" class="modo-organizador">
+    <h3>🛡️ Modo Organizador Ativo</h3>
+    <p>Você é o Marcelo. Você NÃO verá quem tirou quem. Use apenas para distribuir as mensagens.</p>
+  </div>
+
+  <div id="resultado" class="resultado">
+    <h2>✅ Resultado do Sorteio</h2>
+    <div id="cartoes"></div>
+    <div class="instrucoes">
+      <h3>📱 Como enviar pelo WhatsApp:</h3>
+      <ol>
+        <li>Clique em <b>Copiar mensagem</b> ao lado de cada pessoa.</li>
+        <li>Abra o WhatsApp (web ou app).</li>
+        <li>Cole a mensagem no chat da pessoa e envie.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<footer>Feito com ❤️ para o seu amigo oculto</footer>
+
+<script>
+  let modoOrganizador = true;
+  let sorteioRealizado = false;
+  let resultadoSorteio = null;
+
+  function setModo(modo) {
+    modoOrganizador = (modo === 'organizador');
+    sorteioRealizado = false;
+    resultadoSorteio = null;
+    resultadoEl.style.display = 'none';
+    btnSortear.disabled = false;
+    btnSortear.textContent = '🎲 Fazer Sorteio';
+    cartoesEl.innerHTML = '';
+
+    const btnPart = document.getElementById('btnModoParticipante');
+    const btnOrg = document.getElementById('btnModoOrganizador');
+    const aviso = document.getElementById('modo-organizador-aviso');
+
+    if (modoOrganizador) {
+      btnOrg.classList.add('active');
+      btnPart.classList.remove('active');
+      aviso.style.display = 'block';
+    } else {
+      btnPart.classList.add('active');
+      btnOrg.classList.remove('active');
+      aviso.style.display = 'none';
+    }
+  }
+
+  let nomesPadrao = ['Eleidiane', 'Marcelo', 'Sofia', 'Tide', 'Bianca', 'Vivi', 'Marcos', 'Barbara', 'Pedro', 'Bernardo'];
+  let nomes = [...nomesPadrao];
+
+  const listaEl = document.getElementById('lista-nomes');
+  const resultadoEl = document.getElementById('resultado');
+  const btnSortear = document.getElementById('btnSortear');
+  const alertaEl = document.getElementById('msgAlerta');
+  const cartoesEl = document.getElementById('cartoes');
+
+  function mostrarAlerta(texto, tipo = 'erro') {
+    alertaEl.textContent = texto;
+    alertaEl.style.display = 'block';
+    alertaEl.style.background = tipo === 'erro' ? '#f8d7da' : '#d4edda';
+    alertaEl.style.color = tipo === 'erro' ? '#721c24' : '#155724';
+    alertaEl.style.borderColor = tipo === 'erro' ? '#f5c6cb' : '#c3e6cb';
+  }
+
+  function esconderAlerta() {
+    alertaEl.style.display = 'none';
+  }
+
+  function renderizarNomes() {
+    listaEl.innerHTML = '';
+    nomes.forEach((nome, idx) => {
+      const div = document.createElement('div');
+      div.className = 'nome-chip';
+      div.textContent = nome;
+      const btn = document.createElement('button');
+      btn.className = 'remover-nome';
+      btn.textContent = '×';
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        removerNome(idx);
+      };
+      div.appendChild(btn);
+      listaEl.appendChild(div);
+    });
+  }
+
+  function adicionarNome() {
+    const input = document.getElementById('novo-nome');
+    let nome = input.value.trim();
+    if (!nome) return;
+    nome = nome.charAt(0).toUpperCase() + nome.slice(1);
+    if (nomes.includes(nome)) {
+      mostrarAlerta('Este nome já está na lista!');
+      return;
+    }
+    nomes.push(nome);
+    input.value = '';
+    esconderAlerta();
+    renderizarNomes();
+  }
+
+  document.getElementById('novo-nome').addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') adicionarNome();
+  });
+
+  function removerNome(idx) {
+    nomes.splice(idx, 1);
+    renderizarNomes();
+    esconderAlerta();
+  }
+
+  function removerUltimo() {
+    if (nomes.length === 0) return;
+    nomes.pop();
+    renderizarNomes();
+    esconderAlerta();
+  }
+
+  function resetarNomes() {
+    nomes = [...nomesPadrao];
+    renderizarNomes();
+    esconderAlerta();
+    resultadoEl.style.display = 'none';
+  }
+
+  function embaralhar(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  function sortear() {
+    esconderAlerta();
+    if (nomes.length < 3) {
+      mostrarAlerta('É necessário pelo menos 3 pessoas para o sorteio.');
+      return;
+    }
+
+    let amigos = [...nomes];
+    let tentativas = 0;
+    const maxTentativas = 1000;
+
+    do {
+      embaralhar(amigos);
+      tentativas++;
+      if (tentativas > maxTentativas) {
+        mostrarAlerta('Não foi possível realizar o sorteio válido. Tente novamente.');
+        return;
+      }
+    } while (amigos.some((amigo, i) => amigo === nomes[i]));
+
+    sorteioRealizado = true;
+    resultadoSorteio = { nomes, amigos };
+
+    const cartoesEl = document.getElementById('cartoes');
+    cartoesEl.innerHTML = '';
+
+    nomes.forEach((nome, i) => {
+      const amigo = amigos[i];
+      const cartao = document.createElement('div');
+      cartao.className = 'cartao';
+
+      const mensagem = `Olá ${nome}! 🎁 Você tirou ${amigo} no nosso Amigo Oculto. Não conte para ninguém! 🤫`;
+
+      // Modo organizador: Marcelo não vê quem tirou quem
+      const amigoExibido = modoOrganizador ? '🎁 (oculto)' : `🎯 ${amigo}`;
+
+      cartao.innerHTML = `
+        <span class="participante">${nome}</span>
+        <div class="amigo">${amigoExibido}</div>
+        <button class="btn-copiar" onclick="copiarMensagem(this, '${nome}', '${amigo}')">Copiar mensagem para WhatsApp</button>
+      `;
+      cartoesEl.appendChild(cartao);
+    });
+
+    btnSortear.disabled = true;
+    btnSortear.textContent = '✅ Sorteio realizado';
+    resultadoEl.style.display = 'block';
+    resultadoEl.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function copiarMensagem(btn, nome, amigo) {
+    const mensagem = `Olá ${nome}! 🎁 Você tirou ${amigo} no nosso Amigo Oculto. Não conte para ninguém! 🤫`;
+    navigator.clipboard.writeText(mensagem).then(() => {
+      const textoOriginal = btn.textContent;
+      btn.textContent = '✅ Copiado!';
+      btn.classList.add('copiado');
+      setTimeout(() => {
+        btn.textContent = textoOriginal;
+        btn.classList.remove('copiado');
+      }, 2000);
+    }).catch(err => {
+      const textarea = document.createElement('textarea');
+      textarea.value = mensagem;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      btn.textContent = '✅ Copiado!';
+      btn.classList.add('copiado');
+      setTimeout(() => {
+        btn.textContent = 'Copiar mensagem para WhatsApp';
+        btn.classList.remove('copiado');
+      }, 2000);
+    });
+  }
+
+  renderizarNomes();
+</script>
+</body>
+</html>
